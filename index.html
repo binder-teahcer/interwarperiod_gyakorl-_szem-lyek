@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nagy XX. Századi Történelmi Kvíz</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #d35400;
+            --bg: #f8f9fa;
+            --card: #ffffff;
+            --success: #27ae60;
+            --error: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #quiz-container {
+            background: var(--card);
+            width: 95%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .header { margin-bottom: 20px; border-bottom: 2px solid var(--bg); padding-bottom: 10px; }
+        .progress { color: #7f8c8d; font-size: 0.9rem; margin-bottom: 5px; }
+        
+        h1 { color: var(--primary); margin: 0; font-size: 1.6rem; }
+        .question-text { font-size: 1.2rem; font-weight: bold; margin: 25px 0; min-height: 60px; color: #34495e; }
+
+        .options-container { display: grid; gap: 12px; }
+
+        button {
+            padding: 15px;
+            font-size: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        button:hover:not(:disabled) { border-color: var(--primary); background: #f0f3f5; }
+        button.correct { background-color: var(--success) !important; color: white; border-color: var(--success); }
+        button.wrong { background-color: var(--error) !important; color: white; border-color: var(--error); }
+        
+        #result-area { margin-top: 20px; display: none; }
+        .score-text { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+
+        .restart-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin-top: 20px;
+            font-weight: bold;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div class="header">
+        <div class="progress" id="progress-text"></div>
+        <h1>Érettségi Felkészítő: Személyiségek</h1>
+    </div>
+
+    <div id="game-area">
+        <div class="question-text" id="question"></div>
+        <div class="options-container" id="options"></div>
+    </div>
+
+    <div id="result-area">
+        <div class="score-text" id="final-score"></div>
+        <p id="evaluation"></p>
+    </div>
+
+    <button id="restart-btn" class="restart-btn" onclick="initQuiz()">Új játék indítása</button>
+</div>
+
+<script>
+    const database = [
+        // I. VILÁGHÁBORÚ ÉS FORRADALMAK
+        { q: "Német császár az I. vh. alatt, agresszív világpolitikája segítette a háború kitörését.", a: "II. Vilmos", opt: ["I. Ferenc József", "II. Vilmos", "Hindenburg"], type: "mc" },
+        { q: "Az utolsó orosz cár, akit családjával együtt kivégeztek a bolsevikok.", a: "II. Miklós", opt: ["I. Sándor", "II. Miklós", "III. Sándor"], type: "mc" },
+        { q: "Woodrow Wilson 14 pontja a népek önrendelkezését szorgalmazta.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Ki akarta a párizsi békén a lehető legsúlyosabban megbüntetni a veszteseket?", a: "Georges Clemenceau", opt: ["Lloyd George", "Georges Clemenceau", "Orlando"], type: "mc" },
+        { q: "IV. Károly kétszer is megpróbált visszatérni a magyar trónra a háború után.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Az 1918-as őszirózsás forradalom utáni első magyar köztársasági elnök.", a: "Károlyi Mihály", opt: ["Károlyi Mihály", "Kun Béla", "Jászi Oszkár"], type: "mc" },
+        { q: "Ki volt a magyarországi Tanácsköztársaság (1919) tényleges vezetője?", a: "Kun Béla", opt: ["Szamuely Tibor", "Kun Béla", "Rákosi Mátyás"], type: "mc" },
+        { q: "Szamuely Tibor a 'vörösterror' egyik irányítója volt.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "A Vörös Hadsereg alapítója, akit Sztálin parancsára gyilkoltak meg Mexikóban.", a: "Lev Trockij", opt: ["Lenin", "Trockij", "Buharin"], type: "mc" },
+
+        // KÉT VILÁGHÁBORÚ KÖZÖTT
+        { q: "Magyarország kormányzója 1920 és 1944 között.", a: "Horthy Miklós", opt: ["Horthy Miklós", "Bethlen István", "Gömbös Gyula"], type: "mc" },
+        { q: "A magyar békedelegáció vezetője, híres 'védőbeszédét' több nyelven mondta el.", a: "Apponyi Albert", opt: ["Teleki Pál", "Apponyi Albert", "Klebelsberg Kuno"], type: "mc" },
+        { q: "Bethlen István 10 éves miniszterelnöksége alatt konszolidálta az országot.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "A Szovjetunió alapítója és a marxizmus-leninizmus ideológusa.", a: "Vlagyimir Iljics Lenin", opt: ["Sztálin", "Lenin", "Hruscsov"], type: "mc" },
+        { q: "Klebelsberg Kuno kultuszminiszter a népiskolák és egyetemek fejlesztője volt.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Olasz fasiszta diktátor, a 'Duce'.", a: "Benito Mussolini", opt: ["Hitler", "Mussolini", "Franco"], type: "mc" },
+        { q: "John Maynard Keynes szerint válság idején az államnak be kell avatkoznia a gazdaságba.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Ki volt az a lengyel államfő, aki Varsónál megállította a szovjet terjeszkedést?", a: "Józef Piłsudski", opt: ["Beneš", "Piłsudski", "Horthy"], type: "mc" },
+        { q: "Edvard Beneš nevéhez fűződik a magyarok kollektív bűnösségét kimondó dekrétum.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Ki volt a náci Németország propagandaminisztere?", a: "Joseph Goebbels", opt: ["Himmler", "Goebbels", "Göring"], type: "mc" },
+        { q: "Paul von Hindenburg nevezte ki Hitlert kancellárrá 1933-ban.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Magyar miniszterelnök, aki az olasz és német mintájú tekintélyelvű államra tört.", a: "Gömbös Gyula", opt: ["Teleki Pál", "Gömbös Gyula", "Imrédy Béla"], type: "mc" },
+
+        // II. VILÁGHÁBORÚ ÉS HOLOKAUSZT
+        { q: "A 'New Deal' program megalkotója és az USA elnöke a II. vh. alatt.", a: "Franklin D. Roosevelt", opt: ["Truman", "Roosevelt", "Eisenhower"], type: "mc" },
+        { q: "Brit miniszterelnök, aki megalkuvás nélkül vezette országát a nácik ellen.", a: "Winston Churchill", opt: ["Chamberlain", "Attlee", "Churchill"], type: "mc" },
+        { q: "A 'Sivatagi Róka', a II. vh. egyik legtehetségesebb német tábornoka.", a: "Erwin Rommel", opt: ["Hindenburg", "Rommel", "Keitel"], type: "mc" },
+        { q: "Ki vezette Sztálingrád védelmét és Berlin elfoglalását?", a: "Georgij Zsukov", opt: ["Sztálin", "Zsukov", "Konyev"], type: "mc" },
+        { q: "Dwight D. Eisenhower volt a normandiai partraszállás főparancsnoka.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Magyar miniszterelnök, aki alatt hadat üzentünk a Szovjetuniónak.", a: "Bárdossy László", opt: ["Bárdossy László", "Kállay Miklós", "Teleki Pál"], type: "mc" },
+        { q: "Teleki Pál 1941-ben öngyilkos lett a semlegesség kudarca miatt.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Ki folytatott 'hintapolitikát' a németek és a szövetségesek között?", a: "Kállay Miklós", opt: ["Bethlen István", "Kállay Miklós", "Sztójay Döme"], type: "mc" },
+        { q: "Szent-Györgyi Albert Nobel-díjas tudós titkos diplomáciai küldetést vállalt Isztambulban.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Ki volt a holokauszt logisztikai 'menedzsere', aki Magyarországon is járt?", a: "Adolf Eichmann", opt: ["Veesenmayer", "Eichmann", "Himmler"], type: "mc" },
+        { q: "Apor Vilmos püspököt szovjet katonák lőtték le, miközben nőket védett.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Ki volt a 'nyilaskeresztes' puccs utáni hatalomátvevő 1944-ben?", a: "Szálasi Ferenc", opt: ["Horthy Miklós", "Sztójay Döme", "Szálasi Ferenc"], type: "mc" },
+        { q: "Raoul Wallenberg svéd diplomata zsidók ezreit mentette meg Budapesten.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Sztehlo Gábor evangélikus lelkész üldözött gyermekeket mentett.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Márton Áron erdélyi püspök nem szólalt fel a deportálások ellen.", a: "Hamis", opt: ["Igaz", "Hamis"], type: "tf" },
+        { q: "Esterházy János volt az egyetlen szlovákiai képviselő, aki a zsidótörvény ellen szavazott.", a: "Igaz", opt: ["Igaz", "Hamis"], type: "tf" }
+    ];
+
+    let currentSubset = [];
+    let currentIdx = 0;
+    let score = 0;
+
+    function initQuiz() {
+        // Véletlenszerűen választunk 20 kérdést
+        currentSubset = [...database].sort(() => 0.5 - Math.random()).slice(0, 20);
+        currentIdx = 0;
+        score = 0;
+        
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('restart-btn').style.display = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const data = currentSubset[currentIdx];
+        document.getElementById('progress-text').innerText = `${currentIdx + 1} / ${currentSubset.length}`;
+        document.getElementById('question').innerText = data.q;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+
+        data.opt.forEach(o => {
+            const btn = document.createElement('button');
+            btn.innerText = o;
+            btn.onclick = () => selectOption(btn, o, data.a);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function selectOption(btn, selected, correct) {
+        const allBtns = document.querySelectorAll('#options button');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            allBtns.forEach(b => {
+                if (b.innerText === correct) b.classList.add('correct');
+            });
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            if (currentIdx < currentSubset.length) {
+                renderQuestion();
+            } else {
+                showFinalResults();
+            }
+        }, 1200);
+    }
+
+    function showFinalResults() {
+        document.getElementById('game-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+        document.getElementById('restart-btn').style.display = 'inline-block';
+        
+        const percent = Math.round((score / currentSubset.length) * 100);
+        document.getElementById('final-score').innerText = `Eredmény: ${score} / ${currentSubset.length} (${percent}%)`;
+        
+        let msg = "";
+        if (percent >= 90) msg = "Gratulálok, te vagy a történelem professzora!";
+        else if (percent >= 70) msg = "Szép munka, az érettségi sima ügy lesz!";
+        else if (percent >= 50) msg = "Alakul, de érdemes még átnézni a neveket.";
+        else msg = "Ez most nem sikerült fényesen, fuss neki még egyszer!";
+        
+        document.getElementById('evaluation').innerText = msg;
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
